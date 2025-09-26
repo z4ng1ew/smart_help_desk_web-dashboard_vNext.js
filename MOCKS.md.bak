@@ -1,0 +1,77 @@
+# Использование моков для Keycloak
+
+Этот документ описывает, как использовать моки для Keycloak в процессе разработки.
+
+## Включение моков
+
+Чтобы включить моки, установите переменную окружения в файле `.env.local`:
+
+```
+NEXT_PUBLIC_USE_MOCKS=true
+```
+
+Когда эта переменная установлена в `true`, приложение будет использовать моки вместо реального Keycloak сервера.
+
+## Как это работает
+
+1. При включенных моках, клиент Keycloak заменяется на мок-объект
+2. Мок-объект возвращает предопределенные значения для токена и данных пользователя
+3. Все методы аутентификации (login, logout) становятся no-op функциями
+4. Токен автоматически сохраняется в localStorage
+
+## Данные мока
+
+Мок предоставляет следующие данные пользователя:
+
+- **Имя**: John
+- **Фамилия**: Doe
+- **Имя пользователя**: johndoe
+- **Email**: john.doe@example.com
+- **Токен**: mock-jwt-token
+
+## Использование токена в API запросах
+
+Для использования токена в API запросах, используйте утилиту `authenticatedFetch`:
+
+```javascript
+import { authenticatedFetch } from '../lib/keycloak/token-utils';
+
+// Пример использования
+authenticatedFetch('/api/protected-route')
+  .then(response => response.json())
+  .then(data => console.log(data))
+  .catch(error => console.error('Error:', error));
+```
+
+Или вручную добавьте токен к заголовкам:
+
+```javascript
+import { addKeycloakTokenToHeaders } from '../lib/keycloak/token-utils';
+
+const headers = addKeycloakTokenToHeaders({
+  'Content-Type': 'application/json'
+});
+
+fetch('/api/protected-route', { headers })
+  .then(response => response.json())
+  .then(data => console.log(data));
+```
+
+## Отключение моков
+
+Чтобы отключить моки и использовать реальный Keycloak сервер, установите переменную окружения:
+
+```
+NEXT_PUBLIC_USE_MOCKS=false
+```
+
+Затем перезапустите приложение.
+
+## Тестирование
+
+Моки особенно полезны для:
+- Разработки фронтенда без запущенного Keycloak сервера
+- Написания unit-тестов
+- Демонстрации приложения без внешних зависимостей
+
+При использовании моков все функции аутентификации будут работать, но не будут взаимодействовать с реальным сервером Keycloak.

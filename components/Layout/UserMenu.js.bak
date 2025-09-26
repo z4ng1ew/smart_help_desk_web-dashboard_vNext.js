@@ -1,0 +1,79 @@
+import { useState, useEffect } from 'react';
+import { Menu, Button, Avatar, Text } from '@mantine/core';
+import { IconLogout, IconUser } from '@tabler/icons-react';
+import { useAuth } from '../../lib/keycloak/auth-context';
+import { authenticatedFetch } from '../../lib/keycloak/token-utils';
+
+export default function UserMenu() {
+  const { isAuthenticated, user, logout, loading } = useAuth();
+  const [userData, setUserData] = useState(null);
+  
+  // Example of using the token in an API call
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      // This is where you would make authenticated API calls
+      // Example:
+      /*
+      authenticatedFetch('/api/user/profile')
+        .then(response => response.json())
+        .then(data => setUserData(data))
+        .catch(error => console.error('Error fetching user data:', error));
+      */
+      
+      // For demo purposes, we'll just use the user from context
+      setUserData(user);
+    }
+  }, [isAuthenticated, user]);
+
+  const getUserInitials = () => {
+    if (!userData) return '';
+    const firstName = userData.given_name || '';
+    const lastName = userData.family_name || '';
+    return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
+  };
+
+  const getUserName = () => {
+    if (!userData) return '';
+    const firstName = userData.given_name || '';
+    const lastName = userData.family_name || '';
+    if (firstName || lastName) {
+      return `${firstName} ${lastName}`.trim();
+    }
+    return userData.preferred_username || userData.email || 'Пользователь';
+  };
+
+  if (loading) {
+    return <Text>Загрузка...</Text>;
+  }
+
+  if (!isAuthenticated) {
+    return null;
+  }
+
+  return (
+    <Menu>
+      <Menu.Target>
+        <Button 
+          variant="subtle" 
+          leftSection={<Avatar size="sm" radius="xl">{getUserInitials()}</Avatar>}
+        >
+          {getUserName()}
+        </Button>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Menu.Item 
+          leftSection={<IconUser size={16} />}
+          onClick={() => console.log('Profile clicked')}
+        >
+          Профиль
+        </Menu.Item>
+        <Menu.Item 
+          leftSection={<IconLogout size={16} />}
+          onClick={logout}
+        >
+          Выйти
+        </Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
+  );
+}
